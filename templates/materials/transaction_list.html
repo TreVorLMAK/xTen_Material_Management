@@ -1,0 +1,255 @@
+{% extends 'base.html' %}
+
+{% block title %}Transactions - Construction Management{% endblock %}
+
+{% block page_header %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="bi bi-arrow-left-right"></i> Transactions</h1>
+    <div>
+        <a href="{% url 'materials:transaction_create' %}?type=in" class="btn btn-success me-2">
+            <i class="bi bi-box-arrow-in-down"></i> Stock In
+        </a>
+        <a href="{% url 'materials:transaction_create' %}?type=out" class="btn btn-warning me-2">
+            <i class="bi bi-box-arrow-up"></i> Stock Out
+        </a>
+        <a href="{% url 'materials:transaction_create' %}" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> New Transaction
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- Filters -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-3">
+                <label for="type" class="form-label">Transaction Type</label>
+                <select name="type" id="type" class="form-control">
+                    <option value="">All Types</option>
+                    <option value="in" {% if transaction_type == 'in' %}selected{% endif %}>Stock In</option>
+                    <option value="out" {% if transaction_type == 'out' %}selected{% endif %}>Stock Out</option>
+                    <option value="adjustment" {% if transaction_type == 'adjustment' %}selected{% endif %}>Adjustment</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="material" class="form-label">Material</label>
+                <select name="material" id="material" class="form-control">
+                    <option value="">All Materials</option>
+                    {% for material in materials %}
+                        <option value="{{ material.id }}" {% if material_id == material.id|stringformat:"s" %}selected{% endif %}>
+                            {{ material.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">&nbsp;</label>
+                <div>
+                    <button type="submit" class="btn btn-primary me-2">
+                        <i class="bi bi-search"></i> Filter
+                    </button>
+                    <a href="{% url 'materials:transaction_list' %}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-clockwise"></i> Clear
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Transactions Table -->
+<div class="card">
+    <div class="card-body">
+        {% if page_obj %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Date</th>
+                            <th>Type</th>
+                            <th>Material</th>
+                            <th>Quantity</th>
+                            <th>Unit Price</th>
+                            <th>Total Amount</th>
+                            <th>Reference</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for transaction in page_obj %}
+                        <tr>
+                            <td>
+                                <strong>{{ transaction.transaction_date|date:"M d, Y" }}</strong>
+                                <br>
+                                <small class="text-muted">{{ transaction.transaction_date|date:"H:i" }}</small>
+                            </td>
+                            <td>
+                                {% if transaction.transaction_type == 'in' %}
+                                    <span class="badge bg-success">Stock In</span>
+                                {% elif transaction.transaction_type == 'out' %}
+                                    <span class="badge bg-warning">Stock Out</span>
+                                {% else %}
+                                    <span class="badge bg-info">Adjustment</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="{% url 'materials:material_detail' transaction.material.pk %}">
+                                    <strong>{{ transaction.material.name }}</strong>
+                                </a>
+                                <br>
+                                <small class="text-muted">{{ transaction.material.get_category_display }}</small>
+                            </td>
+                            <td>
+                                <strong>{{ transaction.quantity|floatformat:2 }}</strong>
+                                <br>
+                                <small class="text-muted">{{ transaction.material.unit_of_measure }}</small>
+                            </td>
+                            <td>${{ transaction.unit_price|floatformat:2 }}</td>
+                            <td>
+                                <strong>${{ transaction.total_amount|floatformat:2 }}</strong>
+                            </td>
+                            <td>
+                                {% if transaction.reference_number %}
+                                    <span class="badge bg-secondary">{{ transaction.reference_number }}</span>
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
+                                {% if transaction.supplier %}
+                                    <br><small class="text-muted">{{ transaction.supplier }}</small>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <a href="{% url 'materials:transaction_detail' transaction.pk %}" 
+                                       class="btn btn-outline-primary" title="View Details">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Pagination -->
+            {% if page_obj.has_other_pages %}
+            <nav aria-label="Transactions pagination" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page=1{% if request.GET.urlencode %}&{{ request.GET.urlencode }}{% endif %}">
+                                <i class="bi bi-chevron-double-left"></i>
+                            </a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if request.GET.urlencode %}&{{ request.GET.urlencode }}{% endif %}">
+                                <i class="bi bi-chevron-left"></i>
+                            </a>
+                        </li>
+                    {% endif %}
+                    
+                    {% for num in page_obj.paginator.page_range %}
+                        {% if page_obj.number == num %}
+                            <li class="page-item active">
+                                <span class="page-link">{{ num }}</span>
+                            </li>
+                        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ num }}{% if request.GET.urlencode %}&{{ request.GET.urlencode }}{% endif %}">{{ num }}</a>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if request.GET.urlencode %}&{{ request.GET.urlencode }}{% endif %}">
+                                <i class="bi bi-chevron-right"></i>
+                            </a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if request.GET.urlencode %}&{{ request.GET.urlencode }}{% endif %}">
+                                <i class="bi bi-chevron-double-right"></i>
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-arrow-left-right h1 text-muted"></i>
+                <h4 class="text-muted mt-3">No transactions found</h4>
+                <p class="text-muted">Try adjusting your filters or create your first transaction.</p>
+                <a href="{% url 'materials:transaction_create' %}" class="btn btn-primary">
+                    <i class="bi bi-plus-circle"></i> Create First Transaction
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Summary Cards -->
+{% if page_obj %}
+<div class="row mt-4">
+    <div class="col-md-4">
+        <div class="card bg-success text-white">
+            <div class="card-body text-center">
+                <h5 class="card-title">Stock In</h5>
+                <h3 class="mb-0">
+                    {% for transaction in page_obj %}
+                        {% if transaction.transaction_type == 'in' %}
+                            {% if forloop.first %}
+                                {% with total_in=0 %}
+                                    {% for t in page_obj %}
+                                        {% if t.transaction_type == 'in' %}
+                                            {% with total_in=total_in|add:t.total_amount %}{% endwith %}
+                                        {% endif %}
+                                    {% endfor %}
+                                    ${{ total_in|floatformat:2 }}
+                                {% endwith %}
+                            {% endif %}
+                        {% endif %}
+                    {% endfor %}
+                </h3>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card bg-warning text-white">
+            <div class="card-body text-center">
+                <h5 class="card-title">Stock Out</h5>
+                <h3 class="mb-0">
+                    {% for transaction in page_obj %}
+                        {% if transaction.transaction_type == 'out' %}
+                            {% if forloop.first %}
+                                {% with total_out=0 %}
+                                    {% for t in page_obj %}
+                                        {% if t.transaction_type == 'out' %}
+                                            {% with total_out=total_out|add:t.total_amount %}{% endwith %}
+                                        {% endif %}
+                                    {% endfor %}
+                                    ${{ total_out|floatformat:2 }}
+                                {% endwith %}
+                            {% endif %}
+                        {% endif %}
+                    {% endfor %}
+                </h3>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card bg-info text-white">
+            <div class="card-body text-center">
+                <h5 class="card-title">Total Transactions</h5>
+                <h3 class="mb-0">{{ page_obj.paginator.count }}</h3>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

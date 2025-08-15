@@ -1,0 +1,185 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }} - Construction Management{% endblock %}
+
+{% block page_header %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="bi bi-pencil-square"></i> {{ title }}</h1>
+    <a href="{% url 'materials:material_list' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Back to Materials
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-box"></i> Material Information
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    
+                    <div class="row">
+                        <!-- Basic Information -->
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="{{ form.name.id_for_label }}" class="form-label">
+                                    <strong>Material Name *</strong>
+                                </label>
+                                {{ form.name }}
+                                {% if form.name.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {% for error in form.name.errors %}
+                                            {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                                {% if form.name.help_text %}
+                                    <div class="form-text">{{ form.name.help_text }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="{{ form.category.id_for_label }}" class="form-label">
+                                    <strong>Category *</strong>
+                                </label>
+                                {{ form.category }}
+                                {% if form.category.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {% for error in form.category.errors %}
+                                            {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="{{ form.unit_of_measure.id_for_label }}" class="form-label">
+                                    <strong>Unit of Measure *</strong>
+                                </label>
+                                {{ form.unit_of_measure }}
+                                {% if form.unit_of_measure.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {% for error in form.unit_of_measure.errors %}
+                                            {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <!-- Pricing & Stock -->
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="{{ form.price_per_unit.id_for_label }}" class="form-label">
+                                    <strong>Price per Unit *</strong>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text">$</span>
+                                    {{ form.price_per_unit }}
+                                </div>
+                                {% if form.price_per_unit.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {% for error in form.price_per_unit.errors %}
+                                            {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                                {% if form.price_per_unit.help_text %}
+                                    <div class="form-text">{{ form.price_per_unit.help_text }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="{{ form.current_stock.id_for_label }}" class="form-label">
+                                    <strong>Current Stock</strong>
+                                </label>
+                                {{ form.current_stock }}
+                                {% if form.current_stock.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {% for error in form.current_stock.errors %}
+                                            {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                                {% if form.current_stock.help_text %}
+                                    <div class="form-text">{{ form.current_stock.help_text }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="{{ form.min_stock_level.id_for_label }}" class="form-label">
+                                    <strong>Minimum Stock Level</strong>
+                                </label>
+                                {{ form.min_stock_level }}
+                                {% if form.min_stock_level.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {% for error in form.min_stock_level.errors %}
+                                            {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                                {% if form.min_stock_level.help_text %}
+                                    <div class="form-text">{{ form.min_stock_level.help_text }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Description -->
+                    <div class="mb-4">
+                        <label for="{{ form.description.id_for_label }}" class="form-label">
+                            <strong>Description</strong>
+                        </label>
+                        {{ form.description }}
+                        {% if form.description.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.description.errors %}
+                                    {{ error }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                        {% if form.description.help_text %}
+                            <div class="form-text">{{ form.description.help_text }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Form Actions -->
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'materials:material_list' %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-circle"></i> Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-circle"></i> {{ button_text }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Help Information -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i class="bi bi-info-circle"></i> Help & Tips
+                </h6>
+            </div>
+            <div class="card-body">
+                <ul class="mb-0">
+                    <li><strong>Material Name:</strong> Use a descriptive name that clearly identifies the material.</li>
+                    <li><strong>Category:</strong> Choose the most appropriate category for better organization.</li>
+                    <li><strong>Unit of Measure:</strong> Select the standard unit used for this material.</li>
+                    <li><strong>Price per Unit:</strong> Enter the current market price for accurate valuation.</li>
+                    <li><strong>Current Stock:</strong> Set the initial stock quantity if adding existing inventory.</li>
+                    <li><strong>Minimum Stock Level:</strong> Set this to receive alerts when stock runs low.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

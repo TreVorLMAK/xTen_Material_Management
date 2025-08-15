@@ -1,0 +1,231 @@
+{% extends 'base.html' %}
+
+{% block title %}Materials - Construction Management{% endblock %}
+
+{% block page_header %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="bi bi-box"></i> Materials</h1>
+    <a href="{% url 'materials:material_create' %}" class="btn btn-success">
+        <i class="bi bi-plus-circle"></i> Add Material
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- Search and Filter Form -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-3">
+                {{ search_form.name }}
+            </div>
+            <div class="col-md-2">
+                {{ search_form.category }}
+            </div>
+            <div class="col-md-2">
+                {{ search_form.unit_of_measure }}
+            </div>
+            <div class="col-md-2">
+                {{ search_form.stock_status }}
+            </div>
+            <div class="col-md-3">
+                <div class="row g-2">
+                    <div class="col-6">
+                        {{ search_form.min_price }}
+                    </div>
+                    <div class="col-6">
+                        {{ search_form.max_price }}
+                    </div>
+                </div>
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-primary me-2">
+                    <i class="bi bi-search"></i> Search
+                </button>
+                <a href="{% url 'materials:material_list' %}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-clockwise"></i> Clear
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Results Summary -->
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <p class="text-muted mb-0">
+        Showing {{ page_obj.start_index }}-{{ page_obj.end_index }} of {{ total_materials }} materials
+    </p>
+    <div>
+        <a href="{% url 'materials:transaction_create' %}?type=in" class="btn btn-outline-primary btn-sm me-2">
+            <i class="bi bi-box-arrow-in-down"></i> Stock In
+        </a>
+        <a href="{% url 'materials:transaction_create' %}?type=out" class="btn btn-outline-warning btn-sm">
+            <i class="bi bi-box-arrow-up"></i> Stock Out
+        </a>
+    </div>
+</div>
+
+<!-- Materials Table -->
+<div class="card">
+    <div class="card-body">
+        {% if page_obj %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Name</th>
+                            <th>Category</th>
+                            <th>Unit</th>
+                            <th>Price/Unit</th>
+                            <th>Current Stock</th>
+                            <th>Total Value</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for material in page_obj %}
+                        <tr>
+                            <td>
+                                <strong>{{ material.name }}</strong>
+                                {% if material.description %}
+                                    <br><small class="text-muted">{{ material.description|truncatechars:50 }}</small>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge bg-secondary">{{ material.get_category_display }}</span>
+                            </td>
+                            <td>{{ material.get_unit_of_measure_display }}</td>
+                            <td>${{ material.price_per_unit|floatformat:2 }}</td>
+                            <td>
+                                {{ material.current_stock|floatformat:2 }} {{ material.unit_of_measure }}
+                                {% if material.min_stock_level > 0 %}
+                                    <br><small class="text-muted">Min: {{ material.min_stock_level }}</small>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <strong>${{ material.total_value|floatformat:2 }}</strong>
+                            </td>
+                            <td>
+                                {% if material.stock_status == 'ok' %}
+                                    <span class="badge bg-success">In Stock</span>
+                                {% elif material.stock_status == 'low' %}
+                                    <span class="badge bg-warning">Low Stock</span>
+                                {% else %}
+                                    <span class="badge bg-danger">Out of Stock</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <a href="{% url 'materials:material_detail' material.pk %}" 
+                                       class="btn btn-outline-primary" title="View Details">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    <a href="{% url 'materials:material_edit' material.pk %}" 
+                                       class="btn btn-outline-warning" title="Edit">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <button type="button" class="btn btn-outline-danger" title="Delete"
+                                            onclick="confirmDelete('{{ material.name }}', {{ material.pk }})">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Pagination -->
+            {% if page_obj.has_other_pages %}
+            <nav aria-label="Materials pagination" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page=1{% if request.GET.urlencode %}&{{ request.GET.urlencode }}{% endif %}">
+                                <i class="bi bi-chevron-double-left"></i>
+                            </a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if request.GET.urlencode %}&{{ request.GET.urlencode }}{% endif %}">
+                                <i class="bi bi-chevron-left"></i>
+                            </a>
+                        </li>
+                    {% endif %}
+                    
+                    {% for num in page_obj.paginator.page_range %}
+                        {% if page_obj.number == num %}
+                            <li class="page-item active">
+                                <span class="page-link">{{ num }}</span>
+                            </li>
+                        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ num }}{% if request.GET.urlencode %}&{{ request.GET.urlencode }}{% endif %}">{{ num }}</a>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if request.GET.urlencode %}&{{ request.GET.GET.urlencode }}{% endif %}">
+                                <i class="bi bi-chevron-right"></i>
+                            </a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if request.GET.urlencode %}&{{ request.GET.urlencode }}{% endif %}">
+                                <i class="bi bi-chevron-double-right"></i>
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-box h1 text-muted"></i>
+                <h4 class="text-muted mt-3">No materials found</h4>
+                <p class="text-muted">Try adjusting your search criteria or add your first material.</p>
+                <a href="{% url 'materials:material_create' %}" class="btn btn-primary">
+                    <i class="bi bi-plus-circle"></i> Add First Material
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Confirm Delete</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete <strong id="materialName"></strong>?</p>
+                <p class="text-danger"><small>This action cannot be undone.</small></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form method="post" id="deleteForm" style="display: inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">Delete</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function confirmDelete(materialName, materialId) {
+    document.getElementById('materialName').textContent = materialName;
+    document.getElementById('deleteForm').action = `/materials/materials/${materialId}/delete/`;
+    
+    const deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
+    deleteModal.show();
+}
+</script>
+{% endblock %}

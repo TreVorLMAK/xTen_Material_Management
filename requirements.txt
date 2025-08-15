@@ -1,0 +1,10 @@
+Django==5.2.5
+django-ledger==0.7.9
+psycopg2-binary==2.9.10
+Pillow==11.3.0
+python-dateutil==2.9.0.post0
+markdown==3.8.2
+faker==37.5.3
+django-treebeard==4.7.1
+ofxtools==0.9.5
+six==1.17.0
